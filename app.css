@@ -138,89 +138,197 @@ svg { width: 22px; height: 22px; display: block; }
 }
 .form-body .primary { margin-top: 8px; }
 
+/* Editor: battery-friendly black chrome (OLED pixels off), grey/white icons, colour only for ink and trouble.
+   No transitions or animations, so nothing repaints while the pencil is still. The page itself stays white. */
 .editor {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  background: var(--desk-deep);
+  position: relative;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  --bar: 44px;
+  --rail: 48px;
+  --edge-l: env(safe-area-inset-left, 0px);
+  --edge-r: env(safe-area-inset-right, 0px);
 }
-.editor-top .live-title {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  border: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
-  padding: 0 12px;
-  font-size: 17px;
-}
-.pager { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.pager button {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font-size: 26px;
-}
-.meta-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0;
-  padding: 6px 16px;
-  background: #cfc6b4;
-}
-.stage { position: relative; overflow: hidden; touch-action: none; }
-.sheet { position: absolute; touch-action: none; filter: drop-shadow(var(--shadow)); }
+.safe-strip { position: absolute; top: 0; left: 0; right: 0; height: var(--safe-top); background: #000; z-index: 6; pointer-events: none; }
+.stage { position: absolute; left: var(--edge-l); right: var(--edge-r); top: var(--safe-top); bottom: 0; overflow: hidden; touch-action: none; background: #000; }
+.sheet { position: absolute; touch-action: none; background: #fff; }
 .sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-.tools {
-  background: var(--navy);
-  color: #f4efe6;
-  padding: 6px 8px calc(8px + var(--safe-bot));
+
+/* 1. Thin top bar. */
+.editor-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--safe-top);
+  height: var(--bar);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 calc(2px + var(--edge-r)) 0 calc(2px + var(--edge-l));
+  background: #000;
+  color: #fff;
 }
-.tool-row, .opt-row { display: flex; gap: 6px; align-items: center; overflow-x: auto; }
-.tool {
-  flex: 0 0 auto;
-  min-width: 68px;
-  min-height: 58px;
+.editor-top .icon-btn, .editor-top .text-btn { flex: 0 0 auto; min-width: 44px; min-height: 44px; height: 44px; padding: 0 6px; color: #fff; background: transparent; border: 0; }
+.editor-top .text-btn { font-size: 15px; font-weight: 650; }
+.editor-top .live-title {
+  flex: 1 1 120px;
+  min-width: 60px;
+  /* Ends left of the screen centre, where iPadOS puts its multitasking button. */
+  max-width: calc(50% - 76px);
+  height: 34px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  padding: 0 10px;
+  font-size: 16px;
+}
+.editor-top .live-title::placeholder { color: #8c8c8c; }
+.sync {
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 34vw;
+  height: 44px;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 12px;
   background: transparent;
-  color: inherit;
+  color: #b4b4b4;
+  font-size: 13px;
+  overflow: hidden;
+}
+.sync span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync b { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #6e6e6e; }
+.sync[data-state="error"] { color: #ff6b5e; }
+.sync[data-state="error"] b { background: #ff453a; }
+.sync[data-state="offline"] { color: #ffb340; }
+.sync[data-state="offline"] b { background: #ff9f0a; }
+.pager { flex: 0 0 auto; display: flex; align-items: center; font-variant-numeric: tabular-nums; font-size: 14px; color: #b4b4b4; }
+.pager button { width: 44px; height: 44px; border: 0; background: transparent; color: #fff; font-size: 26px; }
+.pager button:disabled { color: #4a4a4a; }
+.editor input { -webkit-user-select: text; user-select: text; }
+.pager .add-page { display: flex; align-items: center; justify-content: center; }
+.pager .add-page svg { width: 22px; height: 22px; }
+
+/* 2. Narrow rail on the left edge, upper half of the screen only: the lower left stays free for the writing hand. */
+.rail {
+  position: absolute;
+  left: var(--edge-l);
+  top: calc(var(--safe-top) + var(--bar));
+  width: var(--rail);
+  max-height: calc(50% - var(--safe-top) - var(--bar));
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font-size: 12px;
+  gap: 0;
+  padding: 2px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #000;
+  border-bottom-right-radius: 12px;
+  color: #a6a6a6;
+  touch-action: pan-y;
 }
-.tool.on { background: rgba(255, 255, 255, 0.16); }
-.fit-mark { font-size: 13px; font-weight: 750; }
-.opt-row { min-height: 48px; padding: 4px 6px 0; }
+.tool {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #a6a6a6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tool svg { width: 24px; height: 24px; }
+.tool.on { background: #2b2b2b; color: #fff; }
+.tool:disabled { color: #444; }
+.tool.ink i { width: 20px; height: 20px; border-radius: 50%; background: var(--swatch); border: 2px solid #fff; display: block; }
+/* Colours and widths open beside the rail, next to the ink button. */
+.flyout {
+  position: absolute;
+  left: calc(var(--edge-l) + var(--rail) + 4px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #000;
+  border: 1px solid #333;
+  max-width: calc(100% - var(--rail) - var(--edge-l) - var(--edge-r) - 12px);
+  overflow-x: auto;
+}
+.flyout[hidden] { display: none; }
+.flyout .sep { width: 1px; height: 24px; background: #333; margin: 0 4px; flex: 0 0 auto; }
 .swatch {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: 6px solid #000;
   background: var(--swatch);
   flex: 0 0 auto;
 }
-.swatch.on { border-color: white; outline: 2px solid var(--accent); }
-.chip {
+.swatch.on { box-shadow: 0 0 0 2px #fff; }
+.width {
   flex: 0 0 auto;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 0;
   background: transparent;
-  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.chip.on { background: white; color: var(--navy); }
-.hint.inline { margin: 0; color: #d9d0c2; }
+.width i { width: var(--dot); height: var(--dot); border-radius: 50%; background: #fff; display: block; }
+.width.on { background: #2b2b2b; }
+
+/* Focus: everything hidden but a small dot where the rail was. The dot is small; its touch area is 44 x 44. */
+.focus-dot {
+  position: absolute;
+  left: var(--edge-l);
+  top: var(--safe-top);
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.focus-dot i { width: 14px; height: 14px; border-radius: 50%; background: #000; border: 2px solid #8c8c8c; display: block; }
+.editor[data-chrome="focus"] .editor-top, .editor[data-chrome="focus"] .rail, .editor[data-chrome="focus"] .flyout { display: none; }
+.editor[data-chrome="focus"] .focus-dot { display: flex; }
+
+/* Narrow screens (iPhone): the status keeps only its dot, the fit button goes (pinch does the same). */
+@media (max-width: 560px) {
+  .sync span { display: none; }
+  .sync { max-width: 44px; justify-content: center; }
+  .fit-btn { display: none; }
+  .editor-top .live-title { max-width: none; min-width: 44px; padding: 0 6px; }
+  .editor-top .text-btn { padding: 0 4px; }
+  .pager span { display: none; }
+}
+
+.timings-title { margin: 22px 0 6px; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.timings { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.check { display: flex; align-items: center; gap: 12px; margin: 6px 0 0; font-weight: 650; min-height: 44px; }
+.check input { width: 24px; height: 24px; }
 
 .browse { background: var(--paper); display: flex; flex-direction: column; }
 .folder-row {
