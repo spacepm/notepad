@@ -193,7 +193,9 @@ svg { width: 22px; height: 22px; display: block; }
 }
 .editor-top .live-title::placeholder { color: #8c8c8c; }
 .sync {
-  flex: 0 1 auto;
+  /* Fixed width: the status text changes while writing, and a width change would resize the title field. */
+  flex: 0 0 auto;
+  width: min(34vw, 150px);
   min-width: 44px;
   max-width: 34vw;
   height: 44px;
