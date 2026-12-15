@@ -222,6 +222,7 @@ svg { width: 22px; height: 22px; display: block; }
 .pager button { width: 44px; height: 44px; border: 0; background: transparent; color: #fff; font-size: 26px; }
 .pager button:disabled { color: #4a4a4a; }
 .editor input { -webkit-user-select: text; user-select: text; }
+.pager .page-count { width: auto; min-width: 48px; padding: 0 4px; font-size: 15px; color: #d0d0d0; font-variant-numeric: tabular-nums; }
 .pager .add-page { display: flex; align-items: center; justify-content: center; }
 .pager .add-page svg { width: 22px; height: 22px; }
 
@@ -342,7 +343,7 @@ svg { width: 22px; height: 22px; display: block; }
   .fit-btn { display: none; }
   .editor-top .live-title { max-width: none; min-width: 44px; padding: 0 6px; }
   .editor-top .text-btn { padding: 0 4px; }
-  .pager span { display: none; }
+  .pager .page-count { display: none; }
 }
 
 .timings-title { margin: 22px 0 6px; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
@@ -433,3 +434,34 @@ svg { width: 22px; height: 22px; display: block; }
   font-size: 16px;
   text-align: left;
 }
+
+.page-menu-sep { height: 1px; background: #333; margin: 4px 6px; }
+.page-menu .page-menu-danger { display: flex; align-items: center; gap: 10px; }
+.page-menu .page-menu-danger svg { width: 20px; height: 20px; }
+.page-menu-question { padding: 10px 14px 6px; font-size: 16px; color: #fff; }
+.page-menu-actions { display: flex; gap: 4px; }
+.page-menu-actions button { flex: 1 1 0; text-align: center; border-radius: 8px; }
+
+/* Page-jump popover: opened by tapping the page counter (or Go to page in the add-page menu). */
+.page-jump {
+  position: fixed;
+  z-index: 9;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 16px));
+  padding: 10px;
+  overflow: auto;
+  border-radius: 14px;
+  background: #000;
+  border: 1px solid #333;
+  color: #fff;
+}
+.pj-title { padding: 2px 4px 8px; font-size: 15px; color: #b4b4b4; font-variant-numeric: tabular-nums; }
+.pj-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.page-jump button { min-height: 52px; border: 1px solid #333; border-radius: 10px; background: #111; color: #fff; font-size: 18px; font-variant-numeric: tabular-nums; }
+.page-jump button:disabled { color: #4a4a4a; border-color: #222; background: #000; }
+.pj-go { display: flex; gap: 6px; margin-top: 10px; }
+.pj-go input { flex: 1 1 auto; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 12px; border: 1px solid #555; border-radius: 10px; background: #000; color: #fff; font-size: 18px; }
+.pj-go input[aria-invalid="true"] { border-color: #ff6b5e; }
+.page-jump .pj-submit { flex: 0 0 auto; min-width: 72px; background: #fff; color: #000; border-color: #fff; font-weight: 650; }
+.pj-error { min-height: 20px; padding: 6px 4px 0; font-size: 14px; color: #ff6b5e; }
+@media (max-height: 420px) { .pj-grid button, .pj-go input, .page-jump .pj-submit { min-height: 44px; height: 44px; } }
