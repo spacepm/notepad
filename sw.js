@@ -1,11 +1,11 @@
-const CACHE = "notepad-20261215161120";
+const CACHE = "notepad-20261215172242";
 const SHELL = [
   "./",
   "./index.html",
-  "./app.js?v=20261215161120",
-  "./app.css?v=20261215161120",
+  "./app.js?v=20261215172242",
+  "./app.css?v=20261215172242",
   "./pdfworker.js",
-  "./pdfworker.js?v=20261215161120",
+  "./pdfworker.js?v=20261215172242",
   "./manifest.webmanifest",
   "./fonts/DejaVuSans.ttf",
   "./icons/icon-192.png",
