@@ -1,11 +1,13 @@
-const CACHE = "notepad-20261215172242";
+// Caches of this kind carry the "u-" prefix: their page shows an "Update ready" chip and lets the user apply a waiting
+// version. Older caches ("notepad-<build>") belong to pages without that chip; for them a new version still takes over
+// at once, as before, so the first update to this scheme is not stuck behind a page that cannot offer it.
+const CACHE = "notepad-u-20261216052900";
 const SHELL = [
   "./",
   "./index.html",
-  "./app.js?v=20261215172242",
-  "./app.css?v=20261215172242",
-  "./pdfworker.js",
-  "./pdfworker.js?v=20261215172242",
+  "./app.js?v=20261216052900",
+  "./app.css?v=20261216052900",
+  "./pdfworker.js?v=20261216052900",
   "./manifest.webmanifest",
   "./fonts/DejaVuSans.ttf",
   "./icons/icon-192.png",
@@ -15,14 +17,29 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (event) => {
-  // "reload" skips the browser's HTTP cache, so a new version never installs half old files.
-  event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: "reload" }))))));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // "reload" skips the browser's HTTP cache, so a new version never installs half old files.
+    await Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: "reload" }))));
+    const keys = await caches.keys();
+    const olderScheme = keys.some((key) => key.startsWith("notepad-") && !key.startsWith("notepad-u-"));
+    if (olderScheme) await self.skipWaiting();
+  })());
+});
+
+// The page asks for this when the user taps "Update ready" (and only once its notes are written locally).
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("notepad-") && key !== CACHE).map((key) => caches.delete(key)))));
-  self.clients.claim();
+  // Old versions go only now, when no page of theirs is left running (or the user chose to update), so an open page
+  // never loses the files of its own build (for example its PDF worker while offline).
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith("notepad-") && key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -34,7 +51,8 @@ self.addEventListener("fetch", (event) => {
     if (hit) return hit;
     try {
       const response = await fetch(event.request);
-      if (response.ok) cache.put(event.request, response.clone());
+      // Only the app's own files are kept; anything else (version.txt, ?debug=1 pages) always comes from the network.
+      if (response.ok && SHELL.some((item) => new URL(item, self.location.href).href === url.href)) cache.put(event.request, response.clone());
       return response;
     } catch (error) {
       if (event.request.mode === "navigate") {
